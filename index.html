@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>联系人管理系统</title>
+  <!-- 引入Vue.js和Axios（CDN稳定版本） -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios@0.21.4/dist/axios.min.js"></script>
+  <style>
+    /* 1. 全局样式重置与基础配置 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Microsoft YaHei', Arial, sans-serif;
+    }
+    body {
+      background-color: #f5f7fa;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* 2. 头部样式 */
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #eee;
+    }
+    .header h1 {
+      color: #2d3748;
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+    .header p {
+      color: #718096;
+      font-size: 16px;
+    }
+
+    /* 3. 主体容器（响应式布局） */
+    .main-container {
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap; /* 小屏幕自动换行 */
+    }
+    .form-card, .list-card {
+      flex: 1;
+      min-width: 300px; /* 最小宽度，确保小屏幕不挤压 */
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      padding: 25px;
+    }
+
+    /* 4. 表单样式 */
+    .card-header {
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-header h2 {
+      color: #2d3748;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #4a5568;
+      font-weight: 500;
+    }
+    .form-control {
+      width: 100%;
+      padding: 12px 15px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: #42b983;
+      box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+    }
+    .form-control.error {
+      border-color: #f44336;
+    }
+    .error-message {
+      color: #f44336;
+      font-size: 14px;
+      margin-top: 5px;
+      height: 18px; /* 固定高度，避免布局抖动 */
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.3s;
+      flex: 1; /* 按钮等宽 */
+    }
+    .btn-primary {
+      background-color: #42b983;
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background-color: #359469;
+    }
+    .btn-primary:disabled {
+      background-color: #a3e6c2;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background-color: #f7fafc;
+      color: #4a5568;
+      border: 1px solid #e2e8f0;
+    }
+    .btn-secondary:hover {
+      background-color: #edf2f7;
+    }
+
+    /* 5. 列表样式 */
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .list-header h2 {
+      color: #2d3748;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .contact-list {
+      max-height: 500px;
+      overflow-y: auto; /* 滚动条优化 */
+      padding-right: 5px;
+    }
+    .contact-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      border-bottom: 1px solid #f0f2f5;
+      transition: background-color 0.2s;
+    }
+    .contact-item:hover {
+      background-color: #f9fafb;
+    }
+    .contact-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .contact-name {
+      color: #2d3748;
+      font-size: 17px;
+      font-weight: 500;
+    }
+    .contact-phone {
+      color: #718096;
+      font-size: 15px;
+    }
+    .contact-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-edit {
+      background-color: #2196f3;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .btn-edit:hover {
+      background-color: #1976d2;
+    }
+    .btn-delete {
+      background-color: #f44336;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .btn-delete:hover {
+      background-color: #d32f2f;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #718096;
+    }
+    .empty-state i {
+      font-size: 48px;
+      margin-bottom: 15px;
+      color: #cbd5e0;
+      display: block;
+    }
+
+    /* 6. 提示信息样式 */
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      z-index: 9999;
+      transition: transform 0.3s, opacity 0.3s;
+      transform: translateY(-100px);
+      opacity: 0;
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .toast-success {
+      background-color: #42b983;
+    }
+    .toast-error {
+      background-color: #f44336;
+    }
+
+    /* 7. 加载状态样式 */
+    .loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .loading.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #42b983;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* 8. 响应式适配（手机端） */
+    @media (max-width: 768px) {
+      .main-container {
+        gap: 20px;
+      }
+      .form-card, .list-card {
+        padding: 20px;
+      }
+      .btn-group {
+        flex-direction: column;
+      }
+      .contact-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .contact-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 头部 -->
+    <div class="header">
+      <h1>联系人管理系统</h1>
+      <p>简单、高效的联系人管理工具</p>
+    </div>
+
+    <!-- 主体容器 -->
+    <div class="main-container">
+      <!-- 表单卡片 -->
+      <div class="form-card">
+        <div class="card-header">
+          <h2>{{ isEditing ? '修改联系人' : '添加联系人' }}</h2>
+        </div>
+        <form @submit.prevent="handleSubmit">
+          <!-- 姓名输入框 -->
+          <div class="form-group">
+            <label for="name">姓名</label>
+            <input
+              id="name"
+              type="text"
+              v-model.trim="form.name"
+              class="form-control"
+              :class="{ error: formErrors.name }"
+              placeholder="请输入联系人姓名（最多20字）"
+              :disabled="isLoading"
+              required
+            >
+            <div class="error-message">{{ formErrors.name }}</div>
+          </div>
+
+          <!-- 手机号输入框 -->
+          <div class="form-group">
+            <label for="phone">电话号码</label>
+            <input
+              id="phone"
+              type="tel"
+              v-model.trim="form.phone"
+              class="form-control"
+              :class="{ error: formErrors.phone }"
+              placeholder="请输入11位手机号或0xx-xxxxxxx固定电话"
+              :disabled="isLoading"
+              required
+            >
+            <div class="error-message">{{ formErrors.phone }}</div>
+          </div>
+
+          <!-- 按钮组 -->
+          <div class="btn-group">
+            <button
+              type="submit"
+              class="btn btn-primary"
+              :disabled="isLoading || !isFormValid"
+            >
+              {{ isEditing ? '确认修改' : '添加联系人' }}
+            </button>
+            <!-- 编辑状态显示取消按钮 -->
+            <button
+              type="button"
+              class="btn btn-secondary"
+              @click="cancelEdit"
+              :disabled="isLoading || !isEditing"
+            >
+              取消
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 列表卡片 -->
+      <div class="list-card">
+        <div class="list-header">
+          <h2>联系人列表</h2>
+          <span class="list-count">{{ contacts.length }} 位联系人</span>
+        </div>
+        <div class="contact-list">
+          <div
+            class="contact-item"
+            v-for="contact in contacts"
+            :key="contact.id"
+          >
+            <div class="contact-info">
+              <span class="contact-name">{{ contact.name }}</span>
+              <span class="contact-phone">{{ contact.phone }}</span>
+            </div>
+            <div class="contact-actions">
+              <button
+                class="btn-edit"
+                @click="handleEdit(contact.id)"
+                :disabled="isLoading"
+              >
+                修改
+              </button>
+              <button
+                class="btn-delete"
+                @click="handleDelete(contact.id)"
+                :disabled="isLoading"
+              >
+                删除
+              </button>
+            </div>
+          </div>
+
+          <!-- 空状态 -->
+          <div class="empty-state" v-if="contacts.length === 0 && !isLoading">
+            <i>📇</i>
+            <p>暂无联系人</p>
+            <p style="margin-top: 8px; font-size: 14px;">点击左侧添加联系人开始使用</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 加载状态 -->
+    <div class="loading" :class="{ show: isLoading }">
+      <div class="spinner"></div>
+    </div>
+
+    <!-- 提示信息 -->
+    <div
+      class="toast"
+      :class="{ show: toast.show, 'toast-success': toast.type === 'success', 'toast-error': toast.type === 'error' }"
+    >
+      {{ toast.message }}
+    </div>
+  </div>
+
+  <script>
+    new Vue({
+      el: '#app',
+      data() {
+        return {
+          contacts: [], // 联系人列表
+          form: { name: '', phone: '' }, // 表单数据（trim自动去空格）
+          isEditing: false, // 是否编辑状态
+          editingId: '', // 编辑的联系人ID
+          isLoading: false, // 加载状态
+          formErrors: { name: '', phone: '' }, // 表单实时校验错误
+          toast: { show: false, message: '', type: 'success' } // 全局提示
+        };
+      },
+      computed: {
+        // 表单是否有效（用于禁用提交按钮）
+        isFormValid() {
+          return this.form.name.trim() !== '' && this.form.phone.trim() !== '' &&
+                 !this.formErrors.name && !this.formErrors.phone;
+        }
+      },
+      mounted() {
+        // 页面加载时获取联系人列表
+        this.fetchContacts();
+        // 监听表单输入，实时校验
+        this.$watch('form.name', this.validateName);
+        this.$watch('form.phone', this.validatePhone);
+      },
+      methods: {
+        // 1. 表单实时校验 - 姓名
+        validateName(name) {
+          if (!name.trim()) {
+            this.formErrors.name = '姓名不能为空';
+          } else if (name.trim().length > 20) {
+            this.formErrors.name = '姓名长度不能超过20字';
+          } else {
+            this.formErrors.name = '';
+          }
+        },
+
+        // 2. 表单实时校验 - 手机号
+        validatePhone(phone) {
+          const reg = /^(1[3-9]\d{9}|0\d{2,3}-\d{7,8})$/;
+          if (!phone.trim()) {
+            this.formErrors.phone = '手机号不能为空';
+          } else if (!reg.test(phone.trim())) {
+            this.formErrors.phone = '格式无效（支持11位手机号或0xx-xxxxxxx）';
+          } else {
+            this.formErrors.phone = '';
+          }
+        },
+
+        // 3. 显示全局提示
+        showToast(message, type = 'success', duration = 3000) {
+          this.toast = { show: true, message, type };
+          setTimeout(() => {
+            this.toast.show = false;
+          }, duration);
+        },
+
+        // 4. 获取所有联系人
+        async fetchContacts() {
+          this.isLoading = true;
+          try {
+            const response = await axios.get('http://localhost:8780/api/contacts');
+            // 适配后端统一响应格式（{ success, message, data }）
+            if (response.data.success) {
+              this.contacts = response.data.data.contacts || [];
+            } else {
+              this.showToast('获取联系人失败：' + response.data.message, 'error');
+            }
+          } catch (err) {
+            this.showToast('网络错误：无法连接服务器', 'error');
+            console.error('获取联系人失败：', err);
+          } finally {
+            this.isLoading = false;
+          }
+        },
+
+        // 5. 提交表单（添加/修改）
+        async handleSubmit() {
+          // 提交前再次校验表单
+          this.validateName(this.form.name);
+          this.validatePhone(this.form.phone);
+          if (!this.isFormValid) return;
+
+          this.isLoading = true;
+          try {
+            if (this.isEditing) {
+              // 修改操作
+              const response = await axios.put(
+                `http://localhost:8780/api/contacts/${this.editingId}`,
+                this.form
+              );
+              if (response.data.success) {
+                this.showToast('修改成功');
+                this.resetForm(); // 重置表单
+                this.fetchContacts(); // 刷新列表
+              } else {
+                this.showToast('修改失败：' + response.data.message, 'error');
+              }
+            } else {
+              // 添加操作
+              const response = await axios.post(
+                'http://localhost:8780/api/contacts',
+                this.form
+              );
+              if (response.data.success) {
+                this.showToast('添加成功');
+                this.resetForm(); // 重置表单
+                this.fetchContacts(); // 刷新列表
+              } else {
+                this.showToast('添加失败：' + response.data.message, 'error');
+              }
+            }
+          } catch (err) {
+            const msg = this.isEditing ? '修改' : '添加';
+            this.showToast(`${msg}失败：网络错误`, 'error');
+            console.error(`${msg}联系人失败：`, err);
+          } finally {
+            this.isLoading = false;
+          }
+        },
+
+        // 6. 编辑联系人（从后端获取最新数据，无缓存）
+        async handleEdit(id) {
+          this.isLoading = true;
+          try {
+            const response = await axios.get(`http://localhost:8780/api/contacts/${id}`);
+            if (response.data.success) {
+              const contact = response.data.data.contact;
+              this.form = { name: contact.name, phone: contact.phone };
+              this.isEditing = true;
+              this.editingId = id;
+              // 滚动到表单（移动端优化）
+              document.querySelector('.form-card').scrollIntoView({ behavior: 'smooth' });
+            } else {
+              this.showToast('加载联系人失败：' + response.data.message, 'error');
+            }
+          } catch (err) {
+            this.showToast('加载失败：网络错误', 'error');
+            console.error('编辑联系人失败：', err);
+          } finally {
+            this.isLoading = false;
+          }
+        },
+
+        // 7. 删除联系人
+        async handleDelete(id) {
+          if (!confirm('确定要删除该联系人吗？删除后不可恢复')) return;
+
+          this.isLoading = true;
+          try {
+            const response = await axios.delete(`http://localhost:8780/api/contacts/${id}`);
+            if (response.data.success) {
+              this.showToast('删除成功');
+              this.fetchContacts(); // 刷新列表
+            } else {
+              this.showToast('删除失败：' + response.data.message, 'error');
+            }
+          } catch (err) {
+            this.showToast('删除失败：网络错误', 'error');
+            console.error('删除联系人失败：', err);
+          } finally {
+            this.isLoading = false;
+          }
+        },
+
+        // 8. 取消编辑
+        cancelEdit() {
+          this.resetForm();
+          this.isEditing = false;
+          this.editingId = '';
+          this.formErrors = { name: '', phone: '' };
+        },
+
+        // 9. 重置表单
+        resetForm() {
+          this.form = { name: '', phone: '' };
+          this.formErrors = { name: '', phone: '' };
+        }
+      }
+    });
+  </script>
+</body>
+</html>
